@@ -6,7 +6,7 @@
 <title>ASCII Christmas Tree</title>
 <style>
 html,body{margin:0;height:100%;background:#05070d;overflow:hidden;font-family:Consolas,Menlo,"DejaVu Sans Mono",monospace}
-canvas{display:block;position:fixed;inset:0;width:100vw;height:100vh}#gl{filter:blur(5px) brightness(1.6);mix-blend-mode:screen;pointer-events:none}
+canvas{display:block;position:fixed;inset:0;width:100vw;height:100vh}
 #hud{position:fixed;right:12px;top:10px;color:#ffc65a;font-size:12px}
 #hud i{font-style:normal;color:#ffb030}
 #sign{position:fixed;left:12px;bottom:10px;color:#56687a;font-size:10px;line-height:1.5}
@@ -15,26 +15,30 @@ canvas{display:block;position:fixed;inset:0;width:100vw;height:100vh}#gl{filter:
 </style>
 </head>
 <body>
-<canvas id="bg"></canvas><canvas id="cv"></canvas><canvas id="gl"></canvas>
+<canvas id="bg"></canvas><canvas id="cv"></canvas>
 <div id="hud"><i>●</i> t <span id="tm">00.00</span>s</div>
 <div id="sign">@kamolbek_ascii<br><span id="st">rotation 0° · lights 0</span></div>
 <div id="start">▶ Boshlash uchun bosing<small>musiqa bilan</small></div>
 <audio id="au" src="music.mp3" loop preload="auto"></audio>
 <script>
 {
-const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),bg=document.getElementById('bg'),bctx=bg.getContext('2d'),gl=document.getElementById('gl'),gctx=gl.getContext('2d');
-let W,H,CW,CH,COLS,ROWS,DPR=Math.min(1.5,devicePixelRatio||1),N=0,GCH,GCOL,GZ,GG;
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),bg=document.getElementById('bg'),bctx=bg.getContext('2d');
+let W,H,CW,CH,COLS,ROWS,DPR=Math.min(1.25,devicePixelRatio||1),N=0,GCH,GCOL,GZ,GG;
 function resize(){W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;
   CH=Math.max(7,Math.min(14,Math.floor(H/82)));CW=Math.ceil(CH*0.6);COLS=Math.ceil(W/CW);ROWS=Math.ceil(H/CH);
   N=COLS*ROWS;GCH=new Array(N);GCOL=new Array(N);GZ=new Float32Array(N);GG=new Uint8Array(N);
-  for(const c of [bg,gl]){c.width=W*DPR;c.height=H*DPR;}gl.width=W*DPR/2;gl.height=H*DPR/2;drawGround();}
+  bg.width=W*DPR;bg.height=H*DPR;cv.width=W*DPR;cv.height=H*DPR;cache.clear();drawGround();}
 function drawGround(){bctx.setTransform(DPR,0,0,DPR,0,0);bctx.fillStyle='#05070d';bctx.fillRect(0,0,W,H);
   bctx.font=`bold ${CH}px Consolas,Menlo,monospace`;bctx.textBaseline='top';bctx.textAlign='center';
   const horizon=Math.round(ROWS*0.6);for(let y=horizon;y<ROWS;y++){const f=(y-horizon)/(ROWS-horizon);
     bctx.fillStyle=`rgba(120,140,170,${.12+f*.22})`;for(let x=0;x<COLS;x++){const h=hash(x,y);bctx.fillText(h<.5?'-':h<.8?'.':'·',x*CW+CW/2,y*CH);}}}
 
 const hash=(a,b)=>{let h=(a*374761393+b*668265263)|0;h=(h^(h>>>13))*1274126177|0;return ((h^(h>>>16))>>>0)/4294967296;};
-let lastF=0;
+let lastF=0;const cache=new Map();const Q=(x,n)=>Math.round(x*n)/n;
+function glyph(ch,c,g){const k=ch+'|'+c+'|'+g;let e=cache.get(k);if(e)return e;if(cache.size>5000)cache.clear();
+  const P=g?Math.ceil(CH*0.9):1,w=Math.ceil((CW+P*2)*DPR),h=Math.ceil((CH+P*2)*DPR);e=document.createElement('canvas');e.width=w;e.height=h;
+  const x=e.getContext('2d');x.scale(DPR,DPR);x.font=`bold ${CH}px Consolas,Menlo,monospace`;x.textBaseline='top';x.textAlign='center';x.fillStyle=c;
+  if(g){x.shadowColor=c;x.shadowBlur=CH*0.8;x.fillText(ch,P+CW/2,P);x.fillText(ch,P+CW/2,P);x.shadowBlur=0;}x.fillText(ch,P+CW/2,P);e.P=P;cache.set(k,e);return e;}
 const sm=(a,b,t)=>{t=Math.min(1,Math.max(0,(t-a)/(b-a)));return t*t*(3-2*t)};
 const NEEDLE='x%&#W*v^o@=~-.:+X0';
 const snow=[];for(let i=0;i<420;i++)snow.push({x:Math.random(),y:Math.random(),v:.015+Math.random()*.04,b:Math.random()});
@@ -51,7 +55,7 @@ function frame(now){requestAnimationFrame(frame);if(now-lastF<32)return;lastF=no
   const horizon=Math.round(ROWS*0.6);
   // snow
   for(const s of snow){s.y+=s.v/60;s.x+=Math.sin(t*.7+s.b*9)*.0004;if(s.y>1){s.y=0;s.x=Math.random();}
-    put(Math.floor(s.x*COLS),Math.floor(s.y*ROWS),s.b<.35?'+':s.b<.7?'*':'.',`rgba(230,238,255,${.45+s.b*.5})`,-40);}
+    put(Math.floor(s.x*COLS),Math.floor(s.y*ROWS),s.b<.35?'+':s.b<.7?'*':'.',`rgba(230,238,255,${Q(.45+s.b*.5,5)})`,-40);}
   const rot=t*0.55;
   const treeH=ROWS*0.6, baseY=Math.round(ROWS*0.8), cx=COLS/2;
   const R=Math.min(COLS*0.33,treeH*0.42*CH/CW); // half-width in cols at base
@@ -68,14 +72,14 @@ function frame(now){requestAnimationFrame(frame);if(now-lastF<32)return;lastF=no
       const lb=Math.floor(((lon%6.283)+6.283)%6.283*18), row=y-topRow;
       const h=hash(lb,y);
       const edge=Math.abs(u)>.95&&h<.35;if(edge)continue;
-      const sh=Math.min(1,.4+z*.6+(h-.5)*.3);
+      const sh=Q(Math.min(1,Math.max(0,.4+z*.6+(h-.5)*.3)),8);
       let ch=NEEDLE[Math.floor(h*NEEDLE.length)];
       let col=`rgb(${25+sh*45|0},${95+sh*140|0},${45+sh*45|0})`;
       if(row<2&&grow<1){ch=h<.5?'#':'=';col='#f4f6ff';}           // snow cap while growing
       put(x,y,ch,col,z);
       // garland spiral
       const gp=sm(5,9,t);const sp=((lon*1.0+v*6.283*5)%6.283+6.283)%6.283;
-      if(gp>0&&sp<.9&&z>.1&&(1-v)<gp*1.1)put(x,y,h<.5?'~':'=',`rgb(255,${190+z*50|0},70)`,z+.1,z*.8);
+      if(gp>0&&sp<.9&&z>.1&&(1-v)<gp*1.1)put(x,y,h<.5?'~':'=',`rgb(255,${190+Q(z,3)*50|0},70)`,z+.1,z>.5);
     }}
   // ornaments & lights
   const op=sm(7.5,11,t),lp=sm(9,12.5,t);let lit=0;
@@ -86,12 +90,12 @@ function frame(now){requestAnimationFrame(frame);if(now-lastF<32)return;lastF=no
   for(const l of lights){if(l.p>lp||l.y>grow)continue;const p=pt(l.lon,l.y);if(p.z<0)continue;lit++;
     const on=Math.sin(t*5+l.p*20)>-.2;put(p.x,p.y,on?'*':'.',on?'#fff2b0':'#7a6a30',1.5,on?1:0);}
   // star with rays
-  const st=sm(11,13,t);if(st>0&&grow>=1){const sx=Math.round(cx),sy=topRow-2;const c=`rgba(255,215,70,${st})`;
+  const st=sm(11,13,t);if(st>0&&grow>=1){const sx=Math.round(cx),sy=topRow-2;const sq=Q(st,10),c=`rgba(255,215,70,${sq})`;
     const S=['  #  ',' *#* ','##@##',' #@# ','#   #'];
     S.forEach((r,j)=>[...r].forEach((ch,i)=>{if(ch!==' ')put(sx-2+i,sy-2+j,ch,c,9,1.4);}));
     const rl=Math.round(4+6*st);for(let k=0;k<8;k++){const a=k*Math.PI/4+t*.3;for(let d=4;d<4+rl;d++)
-      put(sx+Math.round(Math.cos(a)*d*1.7),sy+Math.round(Math.sin(a)*d*.9),'·',`rgba(255,230,140,${st*(1-(d-4)/rl)*.7})`,-30);}
-    for(let d=3;d<10;d++)put(sx,sy-d,'|',`rgba(255,240,200,${st*(1-d/10)})`,-30);}
+      put(sx+Math.round(Math.cos(a)*d*1.7),sy+Math.round(Math.sin(a)*d*.9),'·',`rgba(255,230,140,${Q(sq*(1-(d-4)/rl)*.7,10)})`,-30);}
+    for(let d=3;d<10;d++)put(sx,sy-d,'|',`rgba(255,240,200,${Q(sq*(1-d/10),10)})`,-30);}
   // gifts (3D boxes orbiting with tree)
   const gz=sm(12.5,16,t);gifts.forEach((g,i)=>{if(i/gifts.length>=gz)return;
     const a=g.a+rot,z=Math.cos(a),gx=Math.round(cx+Math.sin(a)*R*g.r*1.5),gy=baseY+Math.round(z*ROWS*.04)+1;
@@ -104,13 +108,10 @@ function frame(now){requestAnimationFrame(frame);if(now-lastF<32)return;lastF=no
   const tp=sm(16,19,t);if(tp>0){const s='M E R R Y   C H R I S T M A S   2 0 2 7';const n=Math.floor(s.length*tp);
     const y=Math.min(ROWS-3,baseY+Math.round(ROWS*.06)),x0=Math.round(cx-s.length/2);
     for(let i=0;i<n;i++)put(x0+i,y,s[i],['#e8322e','#3fae4f','#ffc83a'][i%3],20,1);}
-  // render: group by colour, glow on a half-size blurred layer
-  ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H);
-  gctx.setTransform(DPR/2,0,0,DPR/2,0,0);gctx.clearRect(0,0,W,H);
-  ctx.font=gctx.font=`bold ${CH}px Consolas,Menlo,monospace`;ctx.textBaseline=gctx.textBaseline='top';ctx.textAlign=gctx.textAlign='center';
-  const by=new Map();for(let i=0;i<N;i++){if(!GCH[i])continue;let a=by.get(GCOL[i]);if(!a)by.set(GCOL[i],a=[]);a.push(i);}
-  for(const [c,a] of by){ctx.fillStyle=c;gctx.fillStyle=c;let glow=false;
-    for(const i of a){const x=(i%COLS)*CW+CW/2,y=((i/COLS)|0)*CH;ctx.fillText(GCH[i],x,y);if(GG[i]){gctx.fillText(GCH[i],x,y);}}}
+  // render from cached glyph images
+  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);
+  for(let i=0;i<N;i++){const ch=GCH[i];if(!ch)continue;const e=glyph(ch,GCOL[i],GG[i]);
+    ctx.drawImage(e,((i%COLS)*CW-e.P)*DPR|0,(((i/COLS)|0)*CH-e.P)*DPR|0);}
   document.getElementById('tm').textContent=(t<10?'0':'')+t.toFixed(2);
   document.getElementById('st').textContent='rotation '+Math.round(rot*57.3%360)+'° · lights '+lit;
 }
